@@ -1,0 +1,113 @@
+# OhMyGoChore API 参考
+
+模块：`github.com/shuiping233/ohmygochore`
+
+## crash
+
+### 配置
+
+```go
+type Config struct {
+	Version    string
+	LogDir     func() (string, error)
+	RunOnMain  func(func())
+	ShowDialog func(reason, reportPath string)
+	MaxReports int
+}
+```
+
+| 字段 | 用途 | nil / 0 |
+| --- | --- | --- |
+| `Version` | 写进崩溃报告 | 空字符串 |
+| `LogDir` | 日志根目录 | 系统临时目录 |
+| `RunOnMain` | 把清理投递到主线程 | 当前 goroutine |
+| `ShowDialog` | 显示原因和报告路径 | 写 stderr |
+| `MaxReports` | 启动时保留的报告数 | 10 |
+
+### 初始化
+
+```go
+func Init(cfg Config)
+func InstallFatalOutput()
+func SetCleanup(fn func())
+```
+
+- `Init` 保存配置，可以重复调用；生产在启动时调用一次。
+- `InstallFatalOutput` 必须在 `Init` 之后调用：提升上次的 `fatal.tmp`、清理旧报告、安装 `debug.SetCrashOutput`。
+- `SetCleanup` 注入崩溃时的同步清理；可以替换。
+
+### 边界
+
+```go
+func RecoverMain()
+func Guard(name string, fn func())
+func GuardQuiet(name string, fn func())
+func Go(name string, fn func())
+func GoWG(wg *sync.WaitGroup, name string, fn func())
+func ReportError(name string, err error)
+```
+
+- `RecoverMain`：`main` 的最后一道 defer。
+- `Guard`：UI、窗口、应用生命周期回调。
+- `GuardQuiet`：退出阶段，不弹窗。
+- `Go` / `GoWG`：生产 goroutine 的统一入口。
+- `ReportError`：无法继续启动但不是 panic 的错误。
+- `name` 是静态 `包.动作` 标签，例如 `download.run`。
+
+### 退出状态
+
+```go
+func BeginQuit()
+func CancelQuit()
+```
+
+正常退出开始后抑制弹窗；退出被取消时恢复。
+
+### 行为
+
+- 只处理第一个 panic：后续 panic 不重复写报告、不重复弹窗。
+- 清理在主线程执行，超时 3 秒；主线程不可用时只写日志并退出。
+- 弹窗有 5 分钟 watchdog；正常退出开始后不弹窗。
+- 最终 `os.Exit(1)`。
+- 报告：`<logs>/crash/crash_YYYY-MM-DD_HH-MM-SS.log`，每次新建，不追加。
+- fatal runtime error：写到 `<logs>/crash/fatal.tmp`，下一次启动提升为报告，不弹窗。
+- 保留：按 mtime 保留最新 `MaxReports` 个 `crash_*.log`。
+
+## i18n
+
+```go
+func T(key string) string
+func TF(key string, args map[string]any) string
+
+func CrashTitle(app string) string
+func CrashMessage() string
+func CrashDetail(version, reason, path string) string
+func CrashExit() string
+func CrashUnknownReason() string
+```
+
+### 键
+
+| 键 | 参数 | 用途 |
+| --- | --- | --- |
+| `crashTitle` | `app` | 崩溃弹窗标题 |
+| `crashMessage` | — | 崩溃弹窗正文 |
+| `crashDetail` | `version`、`reason`、`path` | 崩溃弹窗详情 |
+| `crashExit` | — | 退出按钮 |
+| `crashUnknownReason` | — | 未知崩溃原因 |
+
+### 语言
+
+- 源语言：`zh-Hans`
+- 支持：`zh-Hans`、`en`
+- 当前语言来自 `mygo/i18n.Locale()`，跟随 `mygo.App.SetLocale`；库内没有 `SetLanguage`。
+- catalog 用 `NewLibraryCatalog(..., "ohmygochore")` 创建，**不注册**。
+- app 覆盖：在自有 catalog 里加 `ohmygochore.<key>`：
+
+```json
+{
+  "ohmygochore.crashExit": "关闭"
+}
+```
+
+- 新增语言：在 `i18n/` 加 `<tag>.json`，键与源语言一致；不需要注册。

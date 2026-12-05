@@ -1,0 +1,9 @@
+# OhMyGoChore docs
+
+- [app-integration.md](app-integration.md)：接进 MyGo app 的步骤和检查清单。
+- [../DESIGN.md](../DESIGN.md)：边界、崩溃生命周期、i18n 规则。
+- [../AGENTS.md](../AGENTS.md)：开发、测试和版本规则。
+- [../crash/README.md](../crash/README.md)：crash 包。
+- [../i18n/README.md](../i18n/README.md)：i18n 包。
+
+OhMyGoChore 是进程/基础设施层，不是 UI 库。控件和页面组合请用原生 MyGo 控件、其他控件库或 `ohmygoui`。

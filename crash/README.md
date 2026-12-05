@@ -18,10 +18,14 @@ crash.InstallFatalOutput()
 
 `Init` 只保存配置；`InstallFatalOutput` 单独安装 `debug.SetCrashOutput`、提升上次的 fatal 文件并按 `MaxReports` 清理旧报告。测试只调用 `Init` 时不会改动进程级 fatal 输出。
 
-- `LogDir` 为 nil 时使用系统临时目录。
-- `RunOnMain` 为 nil 时在当前 goroutine 执行清理。
-- `ShowDialog` 为 nil 时写 stderr。
-- `MaxReports` 为 0 时保留 10 个报告。
+`Config` 的默认值：
+
+| 字段 | nil / 0 时 |
+| --- | --- |
+| `LogDir` | 系统临时目录 |
+| `RunOnMain` | 当前 goroutine 执行清理 |
+| `ShowDialog` | 写 stderr |
+| `MaxReports` | 10 |
 
 ## 职责
 
@@ -49,6 +53,8 @@ crash.InstallFatalOutput()
 崩溃日志的保留策略也在这里：`InstallFatalOutput` 启动时按修改时间保留最新的 `MaxReports` 个 `crash_*.log`，其余删除。
 
 `InstallFatalOutput()` 把未处理 panic / fatal runtime 输出写到 `<logs>/crash/fatal.tmp`；正常退出不会产生内容，下一次启动会把非空文件提升为 `crash_<mtime>.log`。这类 fatal runtime error 无法 recover，也不弹窗。
+
+崩溃原因里的“未知错误”来自 [i18n](../i18n/README.md) 的 `crashUnknownReason`，跟随当前语言。
 
 ## 边界
 
