@@ -65,7 +65,27 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 - 标签用静态 `包.动作`。
 - 退出阶段：`BeginQuit` → `GuardQuiet`；`OnQuitCanceled` → `CancelQuit`。
 
-## 5. 删除旧实现
+## 5. 日志
+
+```go
+logging.Apply(logging.Options{
+	Level:           "info",
+	SaveLogFile:     true,
+	LogDir:          logsDir,
+	RotateSizeMB:    5,
+	MaxTotalSizeMB:  50,
+	MaxRotatedFiles: 10,
+	Compress:        true,
+})
+defer logging.Close()
+logging.Cleanup()
+```
+
+- 每个包 `var log = logging.Component("pkg")`；全局函数只给 `main` / bootstrap。
+- `FileNameLayout` 默认 `2006-01-02_15-04-05`；`TimeLayout` 控制行时间格式。
+- 清理只处理能按 layout 解析的文件，不碰目录里的其他文件。
+
+## 6. 删除旧实现
 
 删掉 app 自己的：
 
@@ -74,8 +94,7 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 - 崩溃日志保留
 - 重复的崩溃 i18n key（改用 `ohmygochore.` 前缀覆盖）
 
-## 6. 验证
-
+## 7. 验证
 1. 后台 goroutine `panic("test")`：写报告、清理、弹窗、exit 1。
 2. 正常退出：不弹崩溃窗。
 3. 退出流程中 panic：写报告，不弹窗。

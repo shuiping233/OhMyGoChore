@@ -12,6 +12,7 @@ OhMyGoChore **不是 UI 库**，也不是控件库。它只放每个 MyGo app �
 | --- | --- |
 | `crash` | panic 兜底、goroutine 包装、崩溃报告、fatal runtime 输出和报告保留 |
 | `i18n` | 库内消息，命名空间 `ohmygochore`，语言跟随 mygo |
+| `logging` | 组件日志、时间命名、轮转、压缩和清理 |
 
 ## 使用
 
@@ -41,6 +42,18 @@ Buttons: []string{chorei18n.CrashExit()},
 ```
 
 `i18n` 的语言来自 `mygo/i18n.Locale()`，跟随 `mygo.App.SetLocale`；库不注册 catalog，也不需要 app 再同步语言。
+
+## 日志
+
+每个包声明局部 logger；全局函数只给 `main` / bootstrap 用：
+
+```go
+var log = logging.Component("config")
+
+log.InfoFln("loaded config path=%q", path)
+```
+
+`logging.Apply` 的 `LogDir` 由上游传入；文件名按 `FileNameLayout`（默认 `2006-01-02_15-04-05`）生成，写满后轮转/压缩，清理只处理匹配 layout 的文件。详见 [logging/README.md](logging/README.md)。
 
 ## Agent Skills
 

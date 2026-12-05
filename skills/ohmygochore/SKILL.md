@@ -13,6 +13,7 @@ description: "OhMyGoChore 基础设施层：MyGo app 的 crash 兜底、goroutin
 | --- | --- |
 | panic 兜底、goroutine 包装、崩溃报告 | `github.com/shuiping233/ohmygochore/crash` |
 | 崩溃弹窗文案、库内翻译 | `github.com/shuiping233/ohmygochore/i18n` |
+| 组件日志、时间命名、轮转、清理 | `github.com/shuiping233/ohmygochore/logging` |
 | 按钮、卡片、页面、布局、图标 | 原生 MyGo 控件、其他控件库或 `ohmygoui` |
 | app 自己的弹窗、设置、业务逻辑 | app |
 
@@ -79,8 +80,23 @@ func showCrashDialog(reason, path string) {
 - 覆盖文案：在 app catalog 里加 `ohmygochore.` 前缀，例如 `"ohmygochore.crashExit": "关闭"`。
 - 不要在 app 里再维护一份 `crashTitle` / `crashMessage`。
 
-## goroutine 和生命周期
+## 日志
 
+每个包声明局部 logger；全局函数只给 `main` / bootstrap：
+
+```go
+var log = logging.Component("config")
+
+log.InfoFln("loaded config path=%q", path)
+```
+
+- `LogDir` 由上游传入。
+- 文件名按 `FileNameLayout`（默认 `2006-01-02_15-04-05`）生成；`TimeLayout` 控制日志行时间格式。
+- 写满后轮转/压缩，清理只处理能按 `FileNameLayout` 解析的文件，不碰目录里的其他文件。
+- component 名稳定、小写、低基数；额外字段用 `log.With(...)`，不要拼进 message。
+- 不要在业务包里直接调用全局 `logging.InfoFln`。
+
+## goroutine 和生命周期
 ```go
 crash.Go("download.run", func() { ... })
 crash.GoWG(&wg, "avatar.worker.download", func() { ... })
@@ -110,6 +126,8 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 5. 把 UI 控件或业务组件加进本库：边界会坏，应该进 app 或 `ohmygoui`。
 6. 在库外硬编码崩溃文案：用 `ohmygochore/i18n`，语言切换自动跟随。
 7. 用动态字符串当 goroutine 标签：崩溃日志无法定位。
+8. 在业务包里直接调用全局 `logging.InfoFln`：应声明 `var log = logging.Component("pkg")`。
+9. `FileNameLayout` 里带 `/`、`:` 等路径/非法字符：`Apply` 会报错并退回不写文件。
 
 ## 参考
 
@@ -118,3 +136,4 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 - [设计规则](https://github.com/shuiping233/OhMyGoChore/blob/main/DESIGN.md)
 - [crash README](https://github.com/shuiping233/OhMyGoChore/blob/main/crash/README.md)
 - [i18n README](https://github.com/shuiping233/OhMyGoChore/blob/main/i18n/README.md)
+- [logging README](https://github.com/shuiping233/OhMyGoChore/blob/main/logging/README.md)

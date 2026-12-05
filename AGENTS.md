@@ -17,8 +17,17 @@ OhMyGoChore 是 MyGo 应用的共享基础设施层。它不是 UI 库；边界�
 
 - 每个包执行 `go test ./...`；单测最大耗时预算 4 秒，超过要报告原因和耗时。
 - `crash` 至少覆盖：Guard 退出、GuardQuiet、BeginQuit/CancelQuit、Go/GoWG、只处理第一个 panic、报告文件、报告保留、fatal 提升。
+- `logging` 至少覆盖：时间命名、轮转/压缩、替换 writer、并发轮转、按 layout 清理、日志行格式。
 - 测试只调用 `Init`，不调用 `InstallFatalOutput`，避免改动进程级 fatal 输出。
 - 临时文件、日志、`fatal.tmp` 不提交。
+
+## 日志
+
+- 每个包声明局部 logger：`var log = logging.Component("pkg")`；全局函数只给 `main` / bootstrap。
+- component 名稳定、小写、低基数；不要拼用户名、URL、任务 ID。
+- 额外字段用 `With`；日志级别全局生效，组件不自己设置级别。
+- `LogDir` 由上游传入；文件名按 `FileNameLayout`（默认 `2006-01-02_15-04-05`）生成，清理只碰匹配 layout 的文件。
+- 除了 `logging` 自身，库包不打印日志；`config` 返回 error，由调用方决定是否记录。
 
 ## i18n
 

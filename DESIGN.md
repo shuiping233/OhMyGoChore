@@ -4,7 +4,7 @@ OhMyGoChore 是 MyGo 应用的进程/基础设施层，不是 UI 库，也不是
 
 ## 边界
 
-- 只放跨 app 复用的基础设施：`crash`、`i18n`，后续 `logging`、`paths`、`update` 等。
+- 只放跨 app 复用的基础设施：`crash`、`i18n`、`logging`，后续 `config`、`paths`、`update` 等。
 - 不 import UI 库、控件库或 app 代码。
 - 不保存业务状态，不访问网络。
 - 崩溃策略是进程级的：panic = 记录 + 清理 + 弹窗 + exit 1；不做“恢复后继续跑”。
@@ -16,6 +16,7 @@ OhMyGoChore 是 MyGo 应用的进程/基础设施层，不是 UI 库，也不是
 | --- | --- | --- |
 | `crash` | guard、Go/GoWG、报告、fatal 输出、报告保留 | `i18n`、标准库 |
 | `i18n` | 库内消息、命名空间、语言跟随 | `mygo/i18n` |
+| `logging` | 组件日志、时间命名、轮转、压缩、清理 | `crash`、标准库 |
 
 `crash` 不依赖 `mygo` 的 UI/App；`RunOnMain` 和 `ShowDialog` 由调用方注入。这样 crash 的核心不绑定具体窗口实现。
 
@@ -51,8 +52,15 @@ panic / ReportError
 - fatal runtime error 无法 recover：`InstallFatalOutput` 写到 `fatal.tmp`，下一次启动提升为崩溃报告，不弹窗。
 - 保留策略：`MaxReports` 默认 10，按修改时间保留最新的报告。
 
-## i18n
+## 日志
 
+- 每个包声明局部 logger：`var log = logging.Component("pkg")`；全局函数只给 `main` / bootstrap。
+- 日志目录由上游传入；文件名按 `FileNameLayout`（默认 `2006-01-02_15-04-05`）生成，写满后轮转/压缩，清理只处理匹配 layout 的文件。
+- `TimeLayout` 控制日志行时间格式，默认带本地时区 offset。
+- 额外字段用 `With`，不要把用户名、URL、任务 ID 拼进 component 名。
+- 日志只写本地磁盘和 stderr，不访问网络；崩溃报告由 `crash` 管理。
+
+## i18n
 - 源语言 `zh-Hans`，当前另附 `en`；文件在 `i18n/*.json`。
 - catalog 用 `NewLibraryCatalog(files, "zh-Hans", "ohmygochore")` 创建，**不注册**。
 - 当前语言来自 `mygo/i18n.Locale()`，跟随 `mygo.App.SetLocale`；库内没有 `SetLanguage`。
@@ -66,7 +74,7 @@ panic / ReportError
 - 导出 API 必须有 Go doc 注释；内部实现不写解释性注释，除非是代码无法表达的坑点或外置条件。
 - 包级可变状态只用于进程级单例（crash handler）和配置；不做业务缓存。
 - 不在库内启动业务 goroutine；`crash.Go` 是给调用方的包装，crash 自身的 cleanup/watchdog goroutine 例外。
-- 不在库内打印业务日志；crash 路径可能早于日志系统，错误写 stderr。
+- 除了 `logging` 自身，库包不打印业务日志；`config` 返回 error，崩溃路径可能早于日志系统，写 stderr。
 - 不访问网络、不读写业务数据；崩溃报告是唯一写盘行为。
 
 ## AI 检查清单

@@ -111,6 +111,28 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 
 同一个进程只保留一套崩溃处理，避免双重弹窗或重复写报告。
 
+## 7. 日志
+
+```go
+logging.Apply(logging.Options{
+	Level:           "info",
+	SaveLogFile:     true,
+	LogDir:          logsDir,
+	RotateSizeMB:    5,
+	MaxTotalSizeMB:  50,
+	MaxRotatedFiles: 10,
+	Compress:        true,
+})
+defer logging.Close()
+logging.Cleanup()
+```
+
+- 每个包声明局部 logger：`var log = logging.Component("pkg")`；全局函数只给 `main` / bootstrap。
+- `LogDir` 由上游传入；文件名按 `FileNameLayout`（默认 `2006-01-02_15-04-05`）生成。
+- `TimeLayout` 控制日志行时间格式；默认带本地时区 offset。
+- 清理只处理能按 `FileNameLayout` 解析的文件，不碰目录里的其他文件。
+- 额外字段用 `log.With(...)`，不要拼进 message 或 component 名。
+
 ## 验证清单
 
 1. 后台 goroutine 里 `panic("test")`：写报告、清理、弹窗、exit 1。
@@ -120,6 +142,8 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 5. 连续启动多次：`<logs>/crash/` 只保留 `MaxReports` 个报告。
 6. 模拟 fatal runtime error：下一次启动能看到提升后的报告，且不弹窗。
 7. 切换语言后崩溃：弹窗文案跟随当前语言。
+8. 日志目录只出现 `<time>.log` / `<time>.log.gz`，旧文件按数量和大小清理。
+9. 每个包的日志行带正确的 `[LEVEL][component]`，没有直接调用全局 logger。
 
 ## 常见错误
 
@@ -128,3 +152,5 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 - app 自己再写一套 crash handler：两套 `pending` 状态，弹窗/退出行为不可预测。
 - 在 `crash` 路径里关闭仍被后台任务使用的资源：清理只做同步保存和日志关闭。
 - 用动态字符串当 goroutine 标签：崩溃日志无法聚合定位。
+- 在业务包里直接调用全局 `logging.InfoFln`：应声明局部 `logging.Component("pkg")`。
+- `FileNameLayout` 里带 `/`、`:` 等路径/非法字符：`Apply` 会报错并退回不写文件。

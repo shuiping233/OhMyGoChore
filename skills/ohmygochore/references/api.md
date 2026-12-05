@@ -111,3 +111,40 @@ func CrashUnknownReason() string
 ```
 
 - 新增语言：在 `i18n/` 加 `<tag>.json`，键与源语言一致；不需要注册。
+
+## logging
+
+```go
+type Options struct {
+	Level           string
+	SaveLogFile     bool
+	LogDir          string
+	RotateSizeMB    int
+	MaxTotalSizeMB  int
+	MaxRotatedFiles int
+	Compress        bool
+	FileNameLayout  string
+	TimeLayout      string
+}
+
+func Apply(opts Options)
+func SetLevel(level string)
+func SetLogDir(dir string)
+func Close()
+func Cleanup()
+
+func Component(name string) *Logger
+type Logger
+func (l *Logger) With(args ...any) *Logger
+// Debug / Debugln / Debugf / DebugFln
+// Info  / Infoln  / Infof  / InfoFln
+// Warn  / Warnln  / Warnf  / WarnFln
+// Error / Errorln / Errorf / ErrorFln
+```
+
+- `LogDir` 由上游传入。
+- `FileNameLayout` 默认 `2006-01-02_15-04-05`；`TimeLayout` 默认 `2006-01-02 15:04:05 -07:00`。
+- 每个文件 `<time>.log`；写满后轮转，`Compress` 时压成 `.log.gz`。
+- 清理只处理能按 `FileNameLayout` 解析的文件，不碰目录里的其他文件。
+- 每个包声明局部 logger：`var log = logging.Component("pkg")`；全局函数只给 `main` / bootstrap。
+- 额外字段用 `log.With(...)`，不要拼进 message。
