@@ -6,5 +6,8 @@
 - [../crash/README.md](../crash/README.md)：crash 包。
 - [../i18n/README.md](../i18n/README.md)：i18n 包。
 - [../logging/README.md](../logging/README.md)：logging 包。
+- [../config/README.md](../config/README.md)：config 存储、格式和 `OpenFirst`。
+- [../config/json/README.md](../config/json/README.md)、[../config/yaml/README.md](../config/yaml/README.md)、[../config/toml/README.md](../config/toml/README.md)：可选 codec。
+- [../config/configtest/README.md](../config/configtest/README.md)：内存 backend。
 
 OhMyGoChore 是进程/基础设施层，不是 UI 库。控件和页面组合请用原生 MyGo 控件、其他控件库或 `ohmygoui`。

@@ -148,3 +148,116 @@ func (l *Logger) With(args ...any) *Logger
 - 清理只处理能按 `FileNameLayout` 解析的文件，不碰目录里的其他文件。
 - 每个包声明局部 logger：`var log = logging.Component("pkg")`；全局函数只给 `main` / bootstrap。
 - 额外字段用 `log.With(...)`，不要拼进 message。
+
+## config
+
+### Format
+
+```go
+type Format uint8
+
+const (
+	FormatJSON Format = iota
+	FormatYAML
+	FormatTOML
+)
+
+func (f Format) String() string
+func (f Format) Ext() string // .json / .yaml / .toml
+```
+
+### Options
+
+```go
+type Options[T any] struct {
+	Format    Format
+	Codec     Codec
+	Codecs    map[Format]Codec
+	Backend   Backend
+	Normalize func(*T)
+}
+```
+
+- `Format` 零值是 JSON。
+- `Codec` 覆盖 `Format` 的 codec。
+- `Codecs` 按格式覆盖，`OpenFirst` 多格式时用。
+- `Backend` nil 用 OS backend；`configtest.Memory` 用于测试。
+- `Normalize` 在加载后和每次 update 后调用。
+
+### API
+
+```go
+func New[T any](path string, defaults T, opts Options[T]) (*File[T], error)
+func Open[T any](path string, defaults T, opts Options[T]) (*File[T], error)
+func OpenFirst[T any](sources []Source, defaults T, opts Options[T]) (*File[T], error)
+
+func (f *File[T]) Path() string
+func (f *File[T]) Format() Format
+func (f *File[T]) Get() T
+func (f *File[T]) Update(fn func(*T)) error
+
+type Source struct {
+	Path   string
+	Format Format
+}
+
+type MultipleFilesError struct {
+	Sources []Source
+}
+
+type Backend interface {
+	ReadFile(name string) ([]byte, error)
+	Stat(name string) (fs.FileInfo, error)
+	WriteFileAtomic(name string, data []byte, perm fs.FileMode) error
+}
+
+func Register(format Format, codec Codec)
+
+var (
+	ErrUnknownFormat
+	ErrCodecNotRegistered
+	ErrDuplicateSource
+)
+```
+
+- `New` 不读文件；`path == ""` 只存内存。
+- `Open` 缺失文件用默认值；解码失败返回 `*Error`。
+- `Update` 同步：内存 → marshal → 原子写；写失败内存仍更新。
+- `Get` 返回浅拷贝。
+- `OpenFirst` 同目录同 stem 多格式返回 `MultipleFilesError`；解码失败不 fall through；都不存在时写 `sources[0]`。
+
+### Codec 子包
+
+```go
+// JSON（自定义；默认 JSON 内建）
+configjson.New(configjson.WithIndent("  "),
+	configjson.WithMarshalOptions(...),
+	configjson.WithUnmarshalOptions(...),
+)
+
+// YAML（blank import 已注册默认）
+_ "github.com/shuiping233/ohmygochore/config/yaml"
+configyaml.New(configyaml.WithIndent(2),
+	configyaml.WithLoadOptions(...),
+	configyaml.WithDumpOptions(...),
+)
+
+// TOML（blank import 已注册默认）
+_ "github.com/shuiping233/ohmygochore/config/toml"
+configtoml.New(configtoml.WithMarshal(...), configtoml.WithUnmarshal(...))
+```
+
+### configtest
+
+```go
+mem := configtest.New()
+mem.Seed("config.json", []byte(`{"name":"demo"}`))
+cfg, err := config.Open[Settings]("config.json", defaults,
+	config.Options[Settings]{Backend: mem},
+)
+files := mem.Files()
+```
+
+- `Memory` 实现 `config.Backend`，不碰磁盘。
+- `Stat` 支持 `OpenFirst` 的存在性/同名冲突检测。
+- 原子写本身由 OS backend 测试覆盖。

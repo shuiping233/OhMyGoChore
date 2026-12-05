@@ -85,7 +85,19 @@ logging.Cleanup()
 - `FileNameLayout` 默认 `2006-01-02_15-04-05`；`TimeLayout` 控制行时间格式。
 - 清理只处理能按 layout 解析的文件，不碰目录里的其他文件。
 
-## 6. 删除旧实现
+## 6. 配置
+
+```go
+cfg, err := config.Open[Settings](path, defaults, config.Options[Settings]{})
+```
+
+- JSON 默认内建（`encoding/json/v2`）；YAML/TOML 需要 blank import 对应 codec。
+- 候选文件用 `OpenFirst`；同 stem 多格式返回 `MultipleFilesError`，解码失败不 fall through。
+- 自定义序列化用 `config/json`、`config/yaml`、`config/toml` 的 `New`，传给 `Options.Codec`。
+- 测试用 `configtest.New()` 内存 backend。
+- `Update` 同步；高频写用 `debounce` 包住，退出 `Flush`。
+
+## 7. 删除旧实现
 
 删掉 app 自己的：
 
@@ -94,7 +106,7 @@ logging.Cleanup()
 - 崩溃日志保留
 - 重复的崩溃 i18n key（改用 `ohmygochore.` 前缀覆盖）
 
-## 7. 验证
+## 8. 验证
 1. 后台 goroutine `panic("test")`：写报告、清理、弹窗、exit 1。
 2. 正常退出：不弹崩溃窗。
 3. 退出流程中 panic：写报告，不弹窗。

@@ -14,6 +14,9 @@ description: "OhMyGoChore 基础设施层：MyGo app 的 crash 兜底、goroutin
 | panic 兜底、goroutine 包装、崩溃报告 | `github.com/shuiping233/ohmygochore/crash` |
 | 崩溃弹窗文案、库内翻译 | `github.com/shuiping233/ohmygochore/i18n` |
 | 组件日志、时间命名、轮转、清理 | `github.com/shuiping233/ohmygochore/logging` |
+| 配置存储、格式注册、原子写、`OpenFirst` | `github.com/shuiping233/ohmygochore/config` |
+| JSON/YAML/TOML 自定义 codec | `config/json`、`config/yaml`、`config/toml` |
+| 测试用内存 backend | `config/configtest` |
 | 按钮、卡片、页面、布局、图标 | 原生 MyGo 控件、其他控件库或 `ohmygoui` |
 | app 自己的弹窗、设置、业务逻辑 | app |
 
@@ -96,6 +99,26 @@ log.InfoFln("loaded config path=%q", path)
 - component 名稳定、小写、低基数；额外字段用 `log.With(...)`，不要拼进 message。
 - 不要在业务包里直接调用全局 `logging.InfoFln`。
 
+## 配置
+
+```go
+cfg, err := config.Open[Settings]("config.json", defaults, config.Options[Settings]{})
+```
+
+- 只 import `config` 时只有 JSON（`encoding/json/v2` 内建）。
+- YAML/TOML 按需 blank import：
+  ```go
+  _ "github.com/shuiping233/ohmygochore/config/yaml"
+  _ "github.com/shuiping233/ohmygochore/config/toml"
+  ```
+- 没 import codec 就传了对应 `Format`，`Open` 返回 `codec not registered`；不要假设它会工作。
+- `Options`：`Format`（零值 JSON）、`Codec`（覆盖 Format）、`Codecs`（多格式）、`Backend`（nil = OS）、`Normalize`。
+- 候选文件用 `OpenFirst`；同 stem 多格式会返回 `MultipleFilesError`，不要 first-wins。
+- 解码失败不会 fall through 到下一个候选；都不存在时写第一个 source。
+- 自定义序列化用 `config/json`、`config/yaml`、`config/toml` 的 `New`，传给 `Options.Codec`。
+- 测试用 `configtest.New()` 内存 backend，不碰磁盘。
+- `Update` 是同步的；防抖由调用方用 `debounce` 包住，退出时 `Flush`。
+
 ## goroutine 和生命周期
 ```go
 crash.Go("download.run", func() { ... })
@@ -128,6 +151,9 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 7. 用动态字符串当 goroutine 标签：崩溃日志无法定位。
 8. 在业务包里直接调用全局 `logging.InfoFln`：应声明 `var log = logging.Component("pkg")`。
 9. `FileNameLayout` 里带 `/`、`:` 等路径/非法字符：`Apply` 会报错并退回不写文件。
+10. 用 YAML/TOML 但没 blank import codec：`Open` 会返回 `codec not registered`。
+11. 同时放 `config.json` 和 `config.yaml`：`OpenFirst` 会报 `MultipleFilesError`，不要靠顺序猜。
+12. TOML 里用 nil 指针/nil map 表达缺失：TOML 没有 null，改用零值 + `omitempty`。
 
 ## 参考
 
@@ -137,3 +163,4 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 - [crash README](https://github.com/shuiping233/OhMyGoChore/blob/main/crash/README.md)
 - [i18n README](https://github.com/shuiping233/OhMyGoChore/blob/main/i18n/README.md)
 - [logging README](https://github.com/shuiping233/OhMyGoChore/blob/main/logging/README.md)
+- [config README](https://github.com/shuiping233/OhMyGoChore/blob/main/config/README.md)

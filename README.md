@@ -13,6 +13,9 @@ OhMyGoChore **不是 UI 库**，也不是控件库。它只放每个 MyGo app �
 | `crash` | panic 兜底、goroutine 包装、崩溃报告、fatal runtime 输出和报告保留 |
 | `i18n` | 库内消息，命名空间 `ohmygochore`，语言跟随 mygo |
 | `logging` | 组件日志、时间命名、轮转、压缩和清理 |
+| `config` | 配置存储、格式注册、原子写、`OpenFirst` |
+| `config/json`、`config/yaml`、`config/toml` | 可选 codec，按需 import |
+| `config/configtest` | 内存 backend，测试用 |
 
 ## 使用
 
@@ -54,6 +57,16 @@ log.InfoFln("loaded config path=%q", path)
 ```
 
 `logging.Apply` 的 `LogDir` 由上游传入；文件名按 `FileNameLayout`（默认 `2006-01-02_15-04-05`）生成，写满后轮转/压缩，清理只处理匹配 layout 的文件。详见 [logging/README.md](logging/README.md)。
+
+## 配置
+
+```go
+cfg, err := config.Open[Settings]("config.json", defaults,
+	config.Options[Settings]{},
+)
+```
+
+只 import `config` 时只有 JSON（`encoding/json/v2` 内建）。YAML/TOML 按需 blank import codec 子包；没 import 时 `Open` 返回明确的 `codec not registered` 错误。候选文件用 `OpenFirst`，同 stem 多格式会返回 `MultipleFilesError`。详见 [config/README.md](config/README.md)。
 
 ## Agent Skills
 

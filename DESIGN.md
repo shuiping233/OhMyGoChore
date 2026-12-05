@@ -4,9 +4,9 @@ OhMyGoChore 是 MyGo 应用的进程/基础设施层，不是 UI 库，也不是
 
 ## 边界
 
-- 只放跨 app 复用的基础设施：`crash`、`i18n`、`logging`，后续 `config`、`paths`、`update` 等。
+- 只放跨 app 复用的基础设施：`crash`、`i18n`、`logging`、`config`，后续 `paths`、`update` 等。
 - 不 import UI 库、控件库或 app 代码。
-- 不保存业务状态，不访问网络。
+- 不保存业务状态，不访问网络；crash/logging/config 的本地磁盘行为是明确允许的。
 - 崩溃策略是进程级的：panic = 记录 + 清理 + 弹窗 + exit 1；不做“恢复后继续跑”。
 - 控件、页面、业务组件留在 app 或 UI 库。
 
@@ -17,6 +17,11 @@ OhMyGoChore 是 MyGo 应用的进程/基础设施层，不是 UI 库，也不是
 | `crash` | guard、Go/GoWG、报告、fatal 输出、报告保留 | `i18n`、标准库 |
 | `i18n` | 库内消息、命名空间、语言跟随 | `mygo/i18n` |
 | `logging` | 组件日志、时间命名、轮转、压缩、清理 | `crash`、标准库 |
+| `config` | 存储、格式注册、原子写、`OpenFirst` | 标准库 |
+| `config/json` | jsonv2 自定义 codec | `encoding/json/v2` |
+| `config/yaml` | YAML v4 codec | `go.yaml.in/yaml/v4` |
+| `config/toml` | TOML v2 codec | `go-toml/v2` |
+| `config/configtest` | 内存 backend | 标准库 |
 
 `crash` 不依赖 `mygo` 的 UI/App；`RunOnMain` 和 `ShowDialog` 由调用方注入。这样 crash 的核心不绑定具体窗口实现。
 
@@ -59,6 +64,18 @@ panic / ReportError
 - `TimeLayout` 控制日志行时间格式，默认带本地时区 offset。
 - 额外字段用 `With`，不要把用户名、URL、任务 ID 拼进 component 名。
 - 日志只写本地磁盘和 stderr，不访问网络；崩溃报告由 `crash` 管理。
+
+## 配置
+
+- 只提供存储机制；`Settings`、默认值、版本、只读判断和业务 normalize 留在 app。
+- JSON 是内建 codec，使用 `encoding/json/v2`；YAML/TOML 是可选子包，import 才注册、才进二进制。
+- 没 import codec 时 `Open` 必须返回 `codec not registered` 并带上要 import 的包路径。
+- `Options` 的 nil/零值语义：`Format` 零值 JSON，`Codec` nil 用注册表，`Backend` nil 用 OS，`Normalize` nil 不处理。
+- `OpenFirst` 按顺序找候选；同目录 + 同 stem + 不同已知后缀同时存在时返回 `MultipleFilesError`，不允许 first-wins。
+- 解码失败不 fall through 到下一个候选；都不存在时写 `sources[0]`。
+- 写入必须原子：同目录临时文件 + `Sync` + `Rename`；路径和文件名由调用方传入。
+- 不内建防抖、日志或配置合并；防抖由调用方用 `debounce` 组合，退出时 `Flush`。
+- TOML 没有 `null`；schema 不要用指针/nil map 表达缺失。
 
 ## i18n
 - 源语言 `zh-Hans`，当前另附 `en`；文件在 `i18n/*.json`。

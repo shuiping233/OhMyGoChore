@@ -18,6 +18,7 @@ OhMyGoChore 是 MyGo 应用的共享基础设施层。它不是 UI 库；边界�
 - 每个包执行 `go test ./...`；单测最大耗时预算 4 秒，超过要报告原因和耗时。
 - `crash` 至少覆盖：Guard 退出、GuardQuiet、BeginQuit/CancelQuit、Go/GoWG、只处理第一个 panic、报告文件、报告保留、fatal 提升。
 - `logging` 至少覆盖：时间命名、轮转/压缩、替换 writer、并发轮转、按 layout 清理、日志行格式。
+- `config` 至少覆盖：JSON 默认、缺失文件、解码错误、原子写、normalize、`OpenFirst` 同名冲突/解码不 fall through、内存 backend、自定义 codec。
 - 测试只调用 `Init`，不调用 `InstallFatalOutput`，避免改动进程级 fatal 输出。
 - 临时文件、日志、`fatal.tmp` 不提交。
 
@@ -28,6 +29,17 @@ OhMyGoChore 是 MyGo 应用的共享基础设施层。它不是 UI 库；边界�
 - 额外字段用 `With`；日志级别全局生效，组件不自己设置级别。
 - `LogDir` 由上游传入；文件名按 `FileNameLayout`（默认 `2006-01-02_15-04-05`）生成，清理只碰匹配 layout 的文件。
 - 除了 `logging` 自身，库包不打印日志；`config` 返回 error，由调用方决定是否记录。
+
+## 配置
+
+- `config` 只做存储；schema、默认值、版本、只读和业务 normalize 留在 app。
+- JSON 内建，必须用 `encoding/json/v2`；YAML 用 `go.yaml.in/yaml/v4`，TOML 用 `github.com/pelletier/go-toml/v2`。
+- 新格式放 `config/<format>` 子包，`init` 里 `config.Register`；没 import 时必须返回带 import 路径的 `codec not registered` 错误。
+- `Options` 的零值语义不要改：`Format` 零值 JSON，`Codec` nil 用注册表，`Backend` nil 用 OS，`Normalize` nil 不处理。
+- `OpenFirst` 同目录同 stem 多后缀必须返回 `MultipleFilesError`；解码失败不能 fall through。
+- 写盘必须原子；新增 backend 时保持 `Sync` + `Rename` 语义。
+- TOML 没有 `null`；示例和文档不要用 nil 指针字段表达缺失。
+- 测试用 `config/configtest` 的内存 backend；OS backend 只保留原子写/权限测试。
 
 ## i18n
 

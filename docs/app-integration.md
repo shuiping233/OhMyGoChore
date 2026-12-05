@@ -133,6 +133,23 @@ logging.Cleanup()
 - 清理只处理能按 `FileNameLayout` 解析的文件，不碰目录里的其他文件。
 - 额外字段用 `log.With(...)`，不要拼进 message 或 component 名。
 
+## 8. 配置
+
+```go
+cfg, err := config.Open[Settings](path, defaults, config.Options[Settings]{})
+```
+
+- JSON 默认内建，使用 `encoding/json/v2`。
+- YAML/TOML 需要 blank import 对应 codec：
+  ```go
+  _ "github.com/shuiping233/ohmygochore/config/yaml"
+  _ "github.com/shuiping233/ohmygochore/config/toml"
+  ```
+- 候选文件用 `config.OpenFirst`；同 stem 多格式会返回 `MultipleFilesError`，不会 first-wins。
+- 自定义序列化用 `config.Options.Codec` + `config/json`、`config/yaml`、`config/toml` 的 `New`。
+- 测试用 `configtest.New()` 内存 backend，不落盘。
+- `config.Update` 是同步的；高频写用 `debounce` 包住 `Update`，退出时 `Flush`。
+
 ## 验证清单
 
 1. 后台 goroutine 里 `panic("test")`：写报告、清理、弹窗、exit 1。
