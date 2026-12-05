@@ -5,6 +5,8 @@
 ## 初始化
 
 ```go
+defer crash.RecoverMain()
+
 crash.Init(crash.Config{
 	Version:    constants.AppVersion,
 	LogDir:     utils.UserLogsDirPath,
@@ -12,7 +14,6 @@ crash.Init(crash.Config{
 	ShowDialog: showCrashDialog,
 })
 crash.InstallFatalOutput()
-defer crash.RecoverMain()
 ```
 
 `Init` 保存配置并清理旧报告；`InstallFatalOutput` 单独安装 `debug.SetCrashOutput`，测试环境不会改动进程级 fatal 输出。
