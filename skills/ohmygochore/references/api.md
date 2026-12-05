@@ -261,3 +261,63 @@ files := mem.Files()
 - `Memory` 实现 `config.Backend`，不碰磁盘。
 - `Stat` 支持 `OpenFirst` 的存在性/同名冲突检测。
 - 原子写本身由 OS backend 测试覆盖。
+
+## debounce
+
+### Options
+
+```go
+type Options struct {
+	Delay    time.Duration
+	MaxDelay time.Duration
+	OnError  func(error)
+	Wake     func()
+}
+```
+
+- `Delay`：最后一次触发后的静默时长。
+- `MaxDelay`：连续触发的最长等待；0 不限制，小于 `Delay` 按 `Delay` 算。
+- `OnError`：回调返回的 error（`context.Canceled` 除外）；不能阻塞。
+- `Wake`：`ChanDebouncer` 出新值后调一次；UI 用它 invalidate，非 UI 可忽略。
+
+### 回调版
+
+```go
+func New[T any](opts Options, fn func(context.Context, T) error) *Debouncer[T]
+func NewWithContext[T any](ctx context.Context, opts Options, fn func(context.Context, T) error) *Debouncer[T]
+
+func (d *Debouncer[T]) Trigger(v T)
+func (d *Debouncer[T]) Flush()
+func (d *Debouncer[T]) Cancel()
+```
+
+- 静默 `Delay` 后执行一次，值是最后一次 `Trigger`。
+- 新触发会取消上一轮正在跑的回调；回调必须检查 `ctx`。
+- 取消挡不住旧结果晚到/回调重叠；调用方自己比对。
+- 没有常驻 goroutine、没有 `Close`；不要每帧创建。
+
+### Channel 版
+
+```go
+func NewChan[T any](ctx context.Context, opts Options) *ChanDebouncer[T]
+
+type ChanDebouncer[T any] struct {
+	In  chan<- T
+	Out <-chan T
+}
+
+func (d *ChanDebouncer[T]) Trigger(v T)
+func (d *ChanDebouncer[T]) Next() (T, error)
+func (d *ChanDebouncer[T]) TryNext() (T, bool)
+func (d *ChanDebouncer[T]) Stopped() bool
+func (d *ChanDebouncer[T]) Close()
+
+var ErrStopped = errors.New("debounce: stopped")
+```
+
+- `Out` 只保留最新值；没人读时新值挤掉旧值。
+- 只有最新值有意义时用；每个值都必须处理时不能用。
+- 生命周期：`Close()`、父 ctx、`close(In)`；停后 `Out` 关闭。
+- `close(In)` 送待发值；`Close()` 丢待发值。
+- 停下后不要再往 `In` 发；`Trigger` 停下后丢值。
+- UI 每帧 `TryNext()`；后台消费者 `Next()`/`range Out`；别在主线程 `Next()`。

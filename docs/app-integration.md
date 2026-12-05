@@ -150,6 +150,23 @@ cfg, err := config.Open[Settings](path, defaults, config.Options[Settings]{})
 - 测试用 `configtest.New()` 内存 backend，不落盘。
 - `config.Update` 是同步的；高频写用 `debounce` 包住 `Update`，退出时 `Flush`。
 
+## 9. 防抖
+
+```go
+d := debounce.New(debounce.Options{Delay: 300 * time.Millisecond},
+	func(ctx context.Context, value string) error {
+		return run(ctx, value)
+	},
+)
+d.Trigger(value)
+```
+
+- 回调版负责执行和取消；新触发会取消正在跑的回调，回调必须检查 `ctx`。
+- 只有最新值有意义、慢活由消费者决定时用 `NewChan`。
+- 不要每帧创建防抖器；创建一次、长期持有。
+- UI 里用 `TryNext()`，后台消费者用 `Next()`/`range Out`。
+- 配置/工作区自动保存可以用 `debounce.New` 包 `store.Update`，退出前 `Flush`。
+
 ## 验证清单
 
 1. 后台 goroutine 里 `panic("test")`：写报告、清理、弹窗、exit 1。

@@ -17,6 +17,7 @@ description: "OhMyGoChore 基础设施层：MyGo app 的 crash 兜底、goroutin
 | 配置存储、格式注册、原子写、`OpenFirst` | `github.com/shuiping233/ohmygochore/config` |
 | JSON/YAML/TOML 自定义 codec | `config/json`、`config/yaml`、`config/toml` |
 | 测试用内存 backend | `config/configtest` |
+| 高频触发合并、搜索/自动保存 | `github.com/shuiping233/ohmygochore/debounce` |
 | 按钮、卡片、页面、布局、图标 | 原生 MyGo 控件、其他控件库或 `ohmygoui` |
 | app 自己的弹窗、设置、业务逻辑 | app |
 
@@ -119,6 +120,23 @@ cfg, err := config.Open[Settings]("config.json", defaults, config.Options[Settin
 - 测试用 `configtest.New()` 内存 backend，不碰磁盘。
 - `Update` 是同步的；防抖由调用方用 `debounce` 包住，退出时 `Flush`。
 
+## 防抖
+
+```go
+d := debounce.New(debounce.Options{Delay: 300 * time.Millisecond}, fn)
+d.Trigger(value)
+d.Flush()
+d.Cancel()
+```
+
+- 回调版：值进来，后台跑一个可取消的回调；新触发会取消上一轮正在跑的回调，回调必须检查 `ctx`。
+- Channel 版：`debounce.NewChan` 只过滤最新值，慢活由读 `Out` 的一方决定；`Out` 只保留最新值。
+- 只有最新值有意义时用 channel 版；每个值都必须处理时不能用。
+- 不要每帧创建；创建一次、长期持有。
+- UI 用 `TryNext()`；后台消费者用 `Next()`/`range Out`；别在渲染主线程调 `Next()`。
+- `Cancel` 丢掉待执行值并取消正在跑的回调；`Flush` 立刻执行待执行值。
+- 配置/工作区自动保存可以用 `debounce.New` 包 `store.Update`，退出前 `Flush`。
+
 ## goroutine 和生命周期
 ```go
 crash.Go("download.run", func() { ... })
@@ -154,6 +172,10 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 10. 用 YAML/TOML 但没 blank import codec：`Open` 会返回 `codec not registered`。
 11. 同时放 `config.json` 和 `config.yaml`：`OpenFirst` 会报 `MultipleFilesError`，不要靠顺序猜。
 12. TOML 里用 nil 指针/nil map 表达缺失：TOML 没有 null，改用零值 + `omitempty`。
+13. 每帧 `debounce.New`：计时器每帧归零，回调永远不执行。
+14. 回调里不检查 `ctx`：取消信号收到了也不生效。
+15. 用 `ChanDebouncer` 处理“每个值都必须处理”的场景：被挤掉的值不会补发。
+16. 在 UI 主线程调 `Next()`：会一直等；用 `TryNext()`。
 
 ## 参考
 
@@ -164,3 +186,4 @@ crash.GuardQuiet("window.closed", func() { a.Close() })
 - [i18n README](https://github.com/shuiping233/OhMyGoChore/blob/main/i18n/README.md)
 - [logging README](https://github.com/shuiping233/OhMyGoChore/blob/main/logging/README.md)
 - [config README](https://github.com/shuiping233/OhMyGoChore/blob/main/config/README.md)
+- [debounce README](https://github.com/shuiping233/OhMyGoChore/blob/main/debounce/README.md)

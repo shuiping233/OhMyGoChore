@@ -16,6 +16,7 @@ OhMyGoChore **不是 UI 库**，也不是控件库。它只放每个 MyGo app �
 | `config` | 配置存储、格式注册、原子写、`OpenFirst` |
 | `config/json`、`config/yaml`、`config/toml` | 可选 codec，按需 import |
 | `config/configtest` | 内存 backend，测试用 |
+| `debounce` | 高频触发合并：回调版和 channel 版 |
 
 ## 使用
 
@@ -67,6 +68,14 @@ cfg, err := config.Open[Settings]("config.json", defaults,
 ```
 
 只 import `config` 时只有 JSON（`encoding/json/v2` 内建）。YAML/TOML 按需 blank import codec 子包；没 import 时 `Open` 返回明确的 `codec not registered` 错误。候选文件用 `OpenFirst`，同 stem 多格式会返回 `MultipleFilesError`。详见 [config/README.md](config/README.md)。
+
+## 防抖
+
+```go
+d := debounce.New(debounce.Options{Delay: 300 * time.Millisecond}, fn)
+```
+
+回调版适合“值进来，后台跑一个可取消的慢活”；`debounce.NewChan` 只过滤出最新值，慢活由读 `Out` 的一方决定。详见 [debounce/README.md](debounce/README.md)。
 
 ## Agent Skills
 

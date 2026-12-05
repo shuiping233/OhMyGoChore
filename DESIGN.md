@@ -22,6 +22,7 @@ OhMyGoChore 是 MyGo 应用的进程/基础设施层，不是 UI 库，也不是
 | `config/yaml` | YAML v4 codec | `go.yaml.in/yaml/v4` |
 | `config/toml` | TOML v2 codec | `go-toml/v2` |
 | `config/configtest` | 内存 backend | 标准库 |
+| `debounce` | 回调版/channel 版高频触发合并 | `crash`、标准库 |
 
 `crash` 不依赖 `mygo` 的 UI/App；`RunOnMain` 和 `ShowDialog` 由调用方注入。这样 crash 的核心不绑定具体窗口实现。
 
@@ -76,6 +77,16 @@ panic / ReportError
 - 写入必须原子：同目录临时文件 + `Sync` + `Rename`；路径和文件名由调用方传入。
 - 不内建防抖、日志或配置合并；防抖由调用方用 `debounce` 组合，退出时 `Flush`。
 - TOML 没有 `null`；schema 不要用指针/nil map 表达缺失。
+
+## 防抖
+
+- `debounce` 只有两套语义：`Debouncer`（值进来，后台跑可取消回调）和 `ChanDebouncer`（只过滤最新值，慢活由读 `Out` 的一方决定）。
+- 回调版：静默 `Delay` 后执行一次；新触发取消上一轮正在跑的回调；回调必须检查 `ctx`；旧的晚到结果和回调重叠由调用方自己处理。
+- Channel 版：`Out` 只保留最新值；没人读时旧值被挤掉；`Close` 丢待发值，`close(In)` 送待发值；停下后 `Out` 关闭。
+- `MaxDelay` 是连续触发的最长等待；小于 `Delay` 按 `Delay` 算。
+- `Wake` 只是 `ChanDebouncer` 出新值后的通知；UI 用它 invalidate，非 UI 可忽略。
+- 不依赖 UI；不要每帧创建防抖器。
+- 现在不提供 fake clock；测试用短真实延迟 + channel，单测都小于 4s。
 
 ## i18n
 - 源语言 `zh-Hans`，当前另附 `en`；文件在 `i18n/*.json`。

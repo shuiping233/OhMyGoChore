@@ -97,7 +97,20 @@ cfg, err := config.Open[Settings](path, defaults, config.Options[Settings]{})
 - 测试用 `configtest.New()` 内存 backend。
 - `Update` 同步；高频写用 `debounce` 包住，退出 `Flush`。
 
-## 7. 删除旧实现
+## 7. 防抖
+
+```go
+d := debounce.New(debounce.Options{Delay: 300 * time.Millisecond}, fn)
+d.Trigger(value)
+d.Flush()
+```
+
+- 回调版：值进来，后台跑可取消回调；新触发取消上一轮，回调检查 `ctx`。
+- `debounce.NewChan`：只过滤最新值，慢活由 `Out` 的消费者决定。
+- 不要每帧创建；UI 用 `TryNext()`，后台用 `Next()`/`range Out`。
+- 配置/工作区自动保存用 `debounce.New` 包 `store.Update`，退出 `Flush`。
+
+## 8. 删除旧实现
 
 删掉 app 自己的：
 
@@ -106,7 +119,7 @@ cfg, err := config.Open[Settings](path, defaults, config.Options[Settings]{})
 - 崩溃日志保留
 - 重复的崩溃 i18n key（改用 `ohmygochore.` 前缀覆盖）
 
-## 8. 验证
+## 9. 验证
 1. 后台 goroutine `panic("test")`：写报告、清理、弹窗、exit 1。
 2. 正常退出：不弹崩溃窗。
 3. 退出流程中 panic：写报告，不弹窗。
