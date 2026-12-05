@@ -57,20 +57,24 @@ func Init(cfg Config) {
 	}
 }
 
+// SetCleanup sets the function that runs before the process exits on a crash.
 func SetCleanup(fn func()) {
 	cleanupMu.Lock()
 	cleanupFn = fn
 	cleanupMu.Unlock()
 }
 
+// BeginQuit suppresses the crash dialog once a normal quit starts.
 func BeginQuit() {
 	quitting.Store(true)
 }
 
+// CancelQuit restores the crash dialog when a quit is canceled.
 func CancelQuit() {
 	quitting.Store(false)
 }
 
+// RecoverMain handles a panic in main. Defer it at the start of main.
 func RecoverMain() {
 	if pending.Load() {
 		return
@@ -80,18 +84,22 @@ func RecoverMain() {
 	}
 }
 
+// Guard runs fn and handles a panic in it as fatal.
 func Guard(name string, fn func()) {
 	guard(name, fn, true, true)
 }
 
+// GuardQuiet is Guard without the crash dialog, for quit callbacks.
 func GuardQuiet(name string, fn func()) {
 	guard(name, fn, false, true)
 }
 
+// Go runs fn in a new goroutine and handles a panic in it as fatal.
 func Go(name string, fn func()) {
 	go guard(name, fn, true, false)
 }
 
+// GoWG runs fn in a new goroutine tracked by wg and handles a panic as fatal.
 func GoWG(wg *sync.WaitGroup, name string, fn func()) {
 	wg.Go(func() {
 		guard(name, fn, true, false)
@@ -110,6 +118,7 @@ func guard(name string, fn func(), show, mainThread bool) {
 	fn()
 }
 
+// ReportError handles a non-panic error that prevents the app from continuing.
 func ReportError(name string, err error) {
 	if err == nil {
 		return

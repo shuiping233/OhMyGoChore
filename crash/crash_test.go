@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/shuiping233/ohmygochore/i18n"
 )
 
 func setupTest(t *testing.T) string {
@@ -242,7 +244,7 @@ func TestNormalizeReason(t *testing.T) {
 	if got := reasonText(errors.New("boom")); got != "boom" {
 		t.Errorf("reasonText = %q", got)
 	}
-	if got := reasonText(nil); got != unknownReason {
+	if got := reasonText(nil); got != i18n.CrashUnknownReason() {
 		t.Errorf("reasonText(nil) = %q", got)
 	}
 }

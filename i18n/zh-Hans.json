@@ -1,0 +1,8 @@
+{
+  "@@locale": "zh-Hans",
+  "crashTitle": "{app} 遇到问题",
+  "crashMessage": "应用遇到意外错误，需要关闭。错误详情已写入日志。",
+  "crashDetail": "版本：{version}\n原因：{reason}\n报告：{path}",
+  "crashExit": "退出",
+  "crashUnknownReason": "未知错误"
+}

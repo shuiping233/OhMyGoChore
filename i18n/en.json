@@ -1,0 +1,8 @@
+{
+  "@@locale": "en",
+  "crashTitle": "{app} ran into a problem",
+  "crashMessage": "The app hit an unexpected error and must close. Details were saved to the log.",
+  "crashDetail": "Version: {version}\nCause: {reason}\nReport: {path}",
+  "crashExit": "Quit",
+  "crashUnknownReason": "Unknown error"
+}

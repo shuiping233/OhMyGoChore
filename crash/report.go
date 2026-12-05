@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/shuiping233/ohmygochore/i18n"
 )
 
 const (
@@ -18,7 +20,6 @@ const (
 	reportPrefix      = "crash_"
 	reportTimeLayout  = "2006-01-02_15-04-05"
 	fatalTempName     = "fatal.tmp"
-	unknownReason     = "unknown"
 
 	reasonMaxRunes  = 240
 	reasonHeadRunes = 160
@@ -309,7 +310,7 @@ func reasonText(v any) string {
 		}()
 		switch value := v.(type) {
 		case nil:
-			text = unknownReason
+			text = i18n.CrashUnknownReason()
 		case error:
 			text = value.Error()
 		case string:
@@ -328,7 +329,7 @@ func normalizeReason(text string) string {
 	text = strings.ReplaceAll(text, "\t", " ")
 	text = strings.Join(strings.Fields(text), " ")
 	if text == "" {
-		return unknownReason
+		return i18n.CrashUnknownReason()
 	}
 	runes := []rune(text)
 	if len(runes) <= reasonMaxRunes {
