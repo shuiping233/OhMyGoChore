@@ -16,7 +16,7 @@ crash.Init(crash.Config{
 crash.InstallFatalOutput()
 ```
 
-`Init` 保存配置；`InstallFatalOutput` 安装 `debug.SetCrashOutput`、提升上次的 fatal 文件并按 `MaxReports` 清理旧报告，测试环境不会改动进程级 fatal 输出。
+`Init` 只保存配置；`InstallFatalOutput` 单独安装 `debug.SetCrashOutput`、提升上次的 fatal 文件并按 `MaxReports` 清理旧报告。测试只调用 `Init` 时不会改动进程级 fatal 输出。
 
 - `LogDir` 为 nil 时使用系统临时目录。
 - `RunOnMain` 为 nil 时在当前 goroutine 执行清理。
