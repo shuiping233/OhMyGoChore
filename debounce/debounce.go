@@ -64,8 +64,8 @@ type Options struct {
 	// MaxDelay 是连续触发时的最长等待，避免用户一直输入导致回调永远不执行，
 	// 0 表示不限制；小于 Delay 时按 Delay 算，和 mygo 的 FileWatchOptions 一致。
 	MaxDelay time.Duration
-	// OnError 收回调返回的 error（被取消 context.Canceled 除外）。
-	// 不允许它阻塞，不允许它为 nil 时调用方只吞掉回调错误由 Debouncer 用。
+	// OnError 收回调返回的 error（context.Canceled 除外）。
+	// nil 时错误被丢弃；OnError 不能阻塞。
 	OnError func(error)
 	// Wake 在 ChanDebouncer 往 Out 里放了新值之后调一次，界面用它请求重绘
 	// （mygo 的 Window.Invalidate、App.refresh 都能跨 goroutine 调）。只有
