@@ -63,6 +63,19 @@ func TestOpenMissingUsesDefaults(t *testing.T) {
 	}
 }
 
+func TestOpenKeepsDefaultsForMissingFields(t *testing.T) {
+	mem := configtest.New()
+	mem.Seed("config.json", []byte(`{"name":"partial"}`))
+	f, err := config.Open[settings]("config.json", defaults(), config.Options[settings]{Backend: mem})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := f.Get()
+	if got.Version != 1 || got.Name != "partial" {
+		t.Fatalf("loaded = %+v", got)
+	}
+}
+
 func TestOpenDecodeError(t *testing.T) {
 	mem := configtest.New()
 	mem.Seed("config.json", []byte("{"))

@@ -239,7 +239,7 @@ func (f *File[T]) load() error {
 		}
 		return &Error{Kind: ErrLoadRead, Path: f.path, Err: err}
 	}
-	var value T
+	var value = f.value
 	if err := f.codec.Unmarshal(data, &value); err != nil {
 		return &Error{Kind: ErrLoadDecode, Path: f.path, Err: err}
 	}
