@@ -16,7 +16,7 @@ crash.Init(crash.Config{
 crash.InstallFatalOutput()
 ```
 
-`Init` 保存配置并清理旧报告；`InstallFatalOutput` 单独安装 `debug.SetCrashOutput`，测试环境不会改动进程级 fatal 输出。
+`Init` 保存配置；`InstallFatalOutput` 安装 `debug.SetCrashOutput`、提升上次的 fatal 文件并按 `MaxReports` 清理旧报告，测试环境不会改动进程级 fatal 输出。
 
 - `LogDir` 为 nil 时使用系统临时目录。
 - `RunOnMain` 为 nil 时在当前 goroutine 执行清理。
@@ -46,7 +46,7 @@ crash.InstallFatalOutput()
 
 日志目录来自 `Config.LogDir`；目录不可用时退回系统临时目录。报告写完整 panic、stack、时间、组件名和 `version`，弹窗只显示截断后的原因、版本和报告路径。
 
-崩溃日志的保留策略也在这里：`Init` 启动时按修改时间保留最新的 `MaxReports` 个 `crash_*.log`，其余删除。
+崩溃日志的保留策略也在这里：`InstallFatalOutput` 启动时按修改时间保留最新的 `MaxReports` 个 `crash_*.log`，其余删除。
 
 `InstallFatalOutput()` 把未处理 panic / fatal runtime 输出写到 `<logs>/crash/fatal.tmp`；正常退出不会产生内容，下一次启动会把非空文件提升为 `crash_<mtime>.log`。这类 fatal runtime error 无法 recover，也不弹窗。
 

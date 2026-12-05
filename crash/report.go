@@ -174,7 +174,7 @@ func createReportFile(dir, base string) (*os.File, string, error) {
 }
 
 // InstallFatalOutput 把未处理 panic / fatal runtime 输出写到 <logs>/crash/fatal.tmp。
-// 必须在 Init 之后调用；正常退出不会产生内容，下一次启动会把非空文件提升为崩溃报告。
+// 它在 Init 之后调用，会先提升上次的 fatal 文件并清理旧报告；正常退出不会产生内容。
 func InstallFatalOutput() {
 	dir := reportDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -182,6 +182,10 @@ func InstallFatalOutput() {
 		return
 	}
 	promoteFatal(dir)
+	result := cleanupReports()
+	for _, err := range result.errs {
+		fmt.Fprintf(os.Stderr, "crash: report cleanup: %v\n", err)
+	}
 	path := filepath.Join(dir, fatalTempName)
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	if err != nil {

@@ -1,8 +1,6 @@
 package crash
 
 import (
-	"fmt"
-	"os"
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
@@ -38,7 +36,7 @@ var (
 
 func inline(fn func()) { fn() }
 
-// Init 保存配置并清理旧报告。它不安装 fatal 输出，避免测试改动进程级状态。
+// Init 保存配置。它不安装 fatal 输出，避免测试改动进程级状态。
 func Init(cfg Config) {
 	version = cfg.Version
 	logDir = cfg.LogDir
@@ -56,10 +54,6 @@ func Init(cfg Config) {
 	maxReports = cfg.MaxReports
 	if maxReports <= 0 {
 		maxReports = defaultMaxReports
-	}
-	result := cleanupReports()
-	for _, err := range result.errs {
-		fmt.Fprintf(os.Stderr, "crash: report cleanup: %v\n", err)
 	}
 }
 
