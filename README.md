@@ -45,7 +45,7 @@ Detail:  chorei18n.CrashDetail(constants.AppVersion, reason, path),
 Buttons: []string{chorei18n.CrashExit()},
 ```
 
-`i18n` 的语言来自 `mygo/i18n.Locale()`，跟随 `mygo.App.SetLocale`；库不注册 catalog，也不需要 app 再同步语言。
+`i18n` 的语言来自 `mygo/i18n.Locale()`，跟随 `mygo.App.SetLocale`；库不注册 catalog，也不需要 app 再同步语言。app 想改文案时，在自己的 catalog 里加 `ohmygochore.<key>` 覆盖，例如 `"ohmygochore.crashExit": "关闭"`。
 
 ## 日志
 
